@@ -1,0 +1,26 @@
+# secrets
+.env
+.env.*
+!.env.example
+!.env.production.example
+# python
+__pycache__/
+*.pyc
+.venv/
+venv/
+staticfiles/
+media/
+*.sqlite3
+.pytest_cache/
+.coverage
+htmlcov/
+# node
+node_modules/
+frontend/dist/
+# os/editor
+.DS_Store
+.idea/
+.vscode/
+# backups
+*.sql
+*.dump
