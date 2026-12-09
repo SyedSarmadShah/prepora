@@ -7,6 +7,8 @@ urlpatterns = [
     path(settings.ADMIN_URL, admin.site.urls),
     path("api/v1/", include("apps.core.urls")),
     path("api/v1/", include("apps.accounts.urls")),
+    path("api/v1/", include("apps.questions.urls")),
+    path("api/v1/", include("apps.analytics.urls")),
 ]
 
 if settings.DEBUG:

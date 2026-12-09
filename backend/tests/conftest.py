@@ -55,3 +55,87 @@ def login(client, email, password=PASSWORD):
     if resp.status_code == 200:
         client.credentials(HTTP_AUTHORIZATION=f"Bearer {resp.data['access']}")
     return resp
+
+
+# ---------------- Phase 3 helpers ----------------
+from io import BytesIO  # noqa: E402
+
+from django.core.files.uploadedfile import SimpleUploadedFile  # noqa: E402
+from PIL import Image  # noqa: E402
+
+from apps.questions.models import Category, Topic  # noqa: E402
+
+
+@pytest.fixture(autouse=True)
+def _media_tmp(settings, tmp_path):
+    """Never write uploaded test files into the real media folder."""
+    settings.MEDIA_ROOT = tmp_path / "media"
+
+
+def _client_for(user):
+    client = APIClient()
+    assert login(client, user.email).status_code == 200
+    return client
+
+
+@pytest.fixture
+def admin_client(admin_user):
+    return _client_for(admin_user)
+
+
+@pytest.fixture
+def student_client(student):
+    return _client_for(student)
+
+
+@pytest.fixture
+def other_client(other_student):
+    return _client_for(other_student)
+
+
+@pytest.fixture
+def verbal(db):
+    cat = Category.objects.create(name="Verbal Intelligence", slug="verbal")
+    return cat, Topic.objects.create(category=cat, name="Synonyms", slug="synonyms")
+
+
+@pytest.fixture
+def academic(db):
+    cat = Category.objects.create(name="Academic Test", slug="academic")
+    return cat, Topic.objects.create(category=cat, name="English", slug="english")
+
+
+def question_payload(cat, topic, **over):
+    data = {
+        "category": cat.id,
+        "topic": topic.id,
+        "text": "Choose the synonym of 'big'.",
+        "difficulty": "easy",
+        "options": [
+            {"label": "A", "text": "Large", "is_correct": True},
+            {"label": "B", "text": "Tiny"},
+            {"label": "C", "text": "Thin"},
+            {"label": "D", "text": "Slow"},
+        ],
+    }
+    data.update(over)
+    return data
+
+
+def image_file(fmt="PNG", size=(20, 20), name=None):
+    buf = BytesIO()
+    Image.new("RGB", size, "red").save(buf, fmt)
+    ext = {"PNG": "png", "JPEG": "jpg", "GIF": "gif", "WEBP": "webp"}[fmt]
+    ctype = {"PNG": "image/png", "JPEG": "image/jpeg", "GIF": "image/gif", "WEBP": "image/webp"}[fmt]
+    return SimpleUploadedFile(name or f"upload.{ext}", buf.getvalue(), content_type=ctype)
+
+
+def make_question(cat, topic, *, text="Q?", reported=False, active=True, correct="A"):
+    from apps.questions.models import Question, QuestionOption
+
+    q = Question.objects.create(
+        category=cat, topic=topic, text=text, is_recently_reported=reported, is_active=active, explanation="Because."
+    )
+    for i, label in enumerate("ABCD"):
+        QuestionOption.objects.create(question=q, label=label, text=f"opt {label}", is_correct=(label == correct), position=i)
+    return q

@@ -171,6 +171,7 @@ REST_FRAMEWORK = {
         "password_reset": "5/hour",
         "answer_save": "120/min",
         "import": "10/hour",
+        "submission": "20/day",
     },
 }
 

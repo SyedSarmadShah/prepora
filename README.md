@@ -1,6 +1,6 @@
 # PrepOra — PMA Long Course Preparation Platform
 
-Status: **Phase 2 written (Django project, models, auth, permissions, seed data, tests).**
+Status: **Phase 3 written (question bank, admin APIs, bulk import, submissions).** Phase 2 verified (44 tests passing).
 Design and roadmap: `docs/ARCHITECTURE.md`.
 
 ## Layout
@@ -41,3 +41,18 @@ DATABASE_URL=sqlite:///test.sqlite3 pytest   # quick run without PostgreSQL
 
 ## Auth endpoints (Phase 2)
 `POST auth/register/` · `auth/login/` · `auth/refresh/` · `auth/logout/` · `auth/password-reset/` · `auth/password-reset/confirm/` · `GET/PATCH me/` · `POST me/change-password/` · `GET admin/students/` + `POST admin/students/{id}/activate|deactivate|suspend/` (admin only)
+
+## Question bank endpoints (Phase 3)
+**Everyone signed in:** `GET categories/` · `GET topics/?category=` (students see active items only)
+**Students:** `POST question-submissions/` (JSON, or multipart with an image and `options` as a JSON string) · `GET question-submissions/` (own only) · `GET questions/recently-reported/` (active subscription required; correct answers are withheld while the student has an exam in progress)
+**Admin only:**
+- `categories/` and `topics/` create/update/delete
+- `admin/questions/` CRUD with `?search=`, `?category=`, `?topic=`, `?difficulty=`, `?source_type=`, `?is_recently_reported=`, `?is_active=`, `?verification_status=`
+- `POST admin/questions/{id}/verify/` · `POST|DELETE admin/questions/{id}/image/` · `POST|DELETE admin/questions/{id}/options/{A-E}/image/`
+- `POST admin/questions/import/` (multipart: `file`, `dry_run=true|false`) · `GET admin/questions/import-template/`
+- `GET admin/question-submissions/?status=pending` · `POST .../{id}/approve/` · `POST .../{id}/reject/` (`review_note` required)
+- `GET admin/dashboard/`
+
+**Import format:** CSV (UTF-8) or XLSX, max 2000 rows / 5 MB. Required columns: `category, topic, text, option_a-d, correct`. Optional: `option_e, explanation, difficulty, source_type, source_note, is_recently_reported, reported_period, is_active`. Always run with `dry_run=true` first; a commit is all-or-nothing.
+
+**Image-based (non-verbal) questions:** create the question with blank option text and `is_active: false`, upload each option image, then set `is_active: true`. A question cannot be activated until every option has text or an image.

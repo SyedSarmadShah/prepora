@@ -1,4 +1,5 @@
 from django.contrib import admin
+from django.utils import timezone
 
 from .models import Category, Question, QuestionOption, QuestionSubmission, Topic
 
@@ -28,6 +29,19 @@ class QuestionAdmin(admin.ModelAdmin):
     list_filter = ("category", "topic", "difficulty", "source_type", "is_recently_reported", "is_active")
     search_fields = ("text",)
     inlines = [OptionInline]
+    actions = ["mark_verified", "activate", "deactivate"]
+
+    @admin.action(description="Mark selected as verified")
+    def mark_verified(self, request, queryset):
+        queryset.update(verification_status="verified", last_verified_at=timezone.now())
+
+    @admin.action(description="Activate selected")
+    def activate(self, request, queryset):
+        queryset.update(is_active=True)
+
+    @admin.action(description="Deactivate selected")
+    def deactivate(self, request, queryset):
+        queryset.update(is_active=False)
 
     @admin.display(description="Question")
     def short_text(self, obj):

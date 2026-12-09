@@ -96,13 +96,22 @@ Recently reported questions are always labelled "reported / recently encountered
 - **Lazy expiry + sweeper** instead of relying on Celery; Redis is used for cache and throttling only, which keeps deployment on Render/Railway/VPS simple. Celery can be added later if needed.
 - **JSON breakdowns on Result** for fast history/charts; the raw `StudentAnswer` rows remain the audit source.
 
+## 5b. Phase 3 decisions
+- **Images** are verified with Pillow, limited to JPEG/PNG/WEBP, 2 MB and 4000 px per side, **re-encoded** (strips metadata and polyglot payloads) and stored under a random filename.
+- **Text** is stored as plain text and always escaped on output; control characters and script/iframe/style markup are rejected. Characters like `<` in maths questions are preserved.
+- **Completeness rule:** a question can only be active when it has text or an image, every option has text or an image, and exactly one option is correct. Image-only options are created as inactive drafts, then activated.
+- **Import** is dry-run first and all-or-nothing on commit; duplicates (same category and text) are skipped and reported.
+- **Privacy:** approved questions never copy the submitter's identity; students cannot see other students' submissions.
+- **Deleting** a question or category that exam attempts or questions reference returns 409 and tells the admin to deactivate instead.
+- **Test configuration API** (exam rules, reveal policy) is built with the exam engine in Phase 6, where it can be tested end to end.
+
 ## 6. Roadmap
 
 | Phase | Deliverable | Verification |
 |---|---|---|
 | 1 | Architecture, folder structure, env/compose scaffold ✅ | Files reviewed |
 | 2 | Django project, settings split, all models, auth, permissions, seed data ✅ (written; run `makemigrations` + tests locally) | pytest: auth, permissions, subscription access, constraints |
-| 3 | MCQ CRUD, filters, image upload, CSV/XLSX import, submission review, Django admin | pytest: MCQ APIs, import |
+| 3 | MCQ CRUD, filters, image upload, CSV/XLSX import, submission review, Django admin, admin dashboard API ✅ (written; run tests locally) | pytest: MCQ APIs, import, submissions, study list |
 | 4 | Vite + React + TS + Tailwind, design system, layouts, routing, public pages | Build + component checks |
 | 5 | Auth integration, student dashboard, profile | Frontend flow tests |
 | 6 | Exam engine, timer, restore, auto-submit | pytest: timing, concurrency, auto-submit |
